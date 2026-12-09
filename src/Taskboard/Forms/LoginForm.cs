@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using Pendo.Desktop;
 using Taskboard.Data;
 
 namespace Taskboard.Forms
@@ -29,6 +31,12 @@ namespace Taskboard.Forms
                 case SignInStatus.Success:
                     Session.Start(result.User, result.Account);
                     ActivityRepository.Record("signed in");
+                    // Tracks a successful sign-in that started a session.
+                    PendoSdk.Track("Signed in", new Dictionary<string, object>
+                    {
+                        { "role", result.User.Role.ToString() },
+                        { "plan", result.Account.Plan.ToString() },
+                    });
                     AppNavigator.Current.ShowDashboard();
                     break;
                 case SignInStatus.UnknownEmail:

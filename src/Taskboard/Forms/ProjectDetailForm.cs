@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using Pendo.Desktop;
 using Taskboard.Data;
 
 namespace Taskboard.Forms
@@ -89,6 +91,14 @@ namespace Taskboard.Forms
             var task = SelectedTask;
             TaskRepository.Complete(task.Id);
             ActivityRepository.Record($"completed task {task.Title}");
+            // Tracks a task reaching the Done state.
+            PendoSdk.Track("Task completed", new Dictionary<string, object>
+            {
+                { "previous_status", task.State.ToString() },
+                { "priority", task.Priority.ToString() },
+                { "is_assigned", task.AssigneeId.HasValue },
+                { "was_overdue", task.DueDate.HasValue && task.DueDate.Value.Date < DateTime.Today },
+            });
             LoadProject();
         }
 
@@ -102,6 +112,13 @@ namespace Taskboard.Forms
             }
             TaskRepository.Delete(task.Id);
             ActivityRepository.Record($"deleted task {task.Title}");
+            // Tracks a task being permanently removed.
+            PendoSdk.Track("Task deleted", new Dictionary<string, object>
+            {
+                { "status", task.State.ToString() },
+                { "priority", task.Priority.ToString() },
+                { "is_assigned", task.AssigneeId.HasValue },
+            });
             LoadProject();
         }
 

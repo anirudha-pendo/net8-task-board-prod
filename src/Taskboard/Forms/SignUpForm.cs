@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using Pendo.Desktop;
 using Taskboard.Data;
 
 namespace Taskboard.Forms
@@ -32,6 +34,12 @@ namespace Taskboard.Forms
                 txtFullName.Text, txtEmail.Text, txtPassword.Text, txtCompany.Text, (string)cmbIndustry.SelectedItem, (Plan)cmbPlan.SelectedItem);
             Session.Start(user, account);
             ActivityRepository.Record($"created the {account.Name} workspace");
+            // Tracks a new user and company workspace, with the owner signed in.
+            PendoSdk.Track("Company workspace created", new Dictionary<string, object>
+            {
+                { "plan", account.Plan.ToString() },
+                { "industry", account.Industry },
+            });
             MessageBox.Show($"Welcome to Taskboard, {user.FullName}!", "Account created", MessageBoxButtons.OK, MessageBoxIcon.Information);
             AppNavigator.Current.ShowDashboard();
         }

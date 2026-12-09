@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using Pendo.Desktop;
 using Taskboard.Data;
 
 namespace Taskboard.Forms
@@ -71,6 +73,12 @@ namespace Taskboard.Forms
             if (role == member.Role) return;
             UserRepository.ChangeRole(member.Id, role);
             ActivityRepository.Record($"changed {member.FullName}'s role to {role}");
+            // Tracks a teammate becoming an Admin or a Member.
+            PendoSdk.Track("Member role changed", new Dictionary<string, object>
+            {
+                { "previous_role", member.Role.ToString() },
+                { "new_role", role.ToString() },
+            });
             LoadMembers();
         }
 
@@ -80,6 +88,11 @@ namespace Taskboard.Forms
             var temporary = PasswordHasher.TemporaryPassword();
             UserRepository.SetPassword(member.Id, temporary);
             ActivityRepository.Record($"reset the password for {member.FullName}");
+            // Tracks an admin issuing a temporary password for a teammate.
+            PendoSdk.Track("Member password reset", new Dictionary<string, object>
+            {
+                { "member_role", member.Role.ToString() },
+            });
             MessageBox.Show($"Temporary password for {member.Email}:\n\n{temporary}\n\nShare it with them privately.",
                 "Password reset", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
@@ -94,6 +107,11 @@ namespace Taskboard.Forms
             }
             UserRepository.Remove(member.Id);
             ActivityRepository.Record($"removed {member.FullName} from the team");
+            // Tracks a teammate no longer belonging to the company.
+            PendoSdk.Track("Member removed", new Dictionary<string, object>
+            {
+                { "member_role", member.Role.ToString() },
+            });
             LoadMembers();
         }
     }

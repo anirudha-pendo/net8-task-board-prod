@@ -1,3 +1,4 @@
+using Pendo.Desktop;
 using Taskboard.Forms;
 
 namespace Taskboard
@@ -36,6 +37,8 @@ namespace Taskboard
 
         public void LogOut()
         {
+            // Tracks the end of the session. Sent before the session ends so it's credited to the signed-in visitor.
+            PendoSdk.Track("Signed out");
             Session.End();
             ShowLogin();
         }

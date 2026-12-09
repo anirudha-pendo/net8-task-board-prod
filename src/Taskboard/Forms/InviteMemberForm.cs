@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using Pendo.Desktop;
 using Taskboard.Data;
 
 namespace Taskboard.Forms
@@ -35,6 +37,12 @@ namespace Taskboard.Forms
             var temporary = PasswordHasher.TemporaryPassword();
             UserRepository.Create(Session.CurrentAccount, name, email, temporary, role);
             ActivityRepository.Record($"invited {name} as {role}");
+            // Tracks a new teammate account created in the company with a temporary password.
+            PendoSdk.Track("Member invited", new Dictionary<string, object>
+            {
+                { "role", role.ToString() },
+                { "plan", Session.CurrentAccount.Plan.ToString() },
+            });
             MessageBox.Show($"{name} can now sign in with:\n\n{email}\n{temporary}\n\nShare the temporary password privately.",
                 "Member invited", MessageBoxButtons.OK, MessageBoxIcon.Information);
             DialogResult = DialogResult.OK;
