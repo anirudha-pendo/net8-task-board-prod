@@ -37,7 +37,6 @@ namespace Taskboard.Forms
                         ["role"] = Session.CurrentUser.Role.ToString(),
                         ["accountId"] = Session.CurrentUser.AccountId,
                         ["theme"] = Session.CurrentUser.Theme,
-                        ["emailNotifications"] = Session.CurrentUser.EmailNotifications,
                         ["createdAt"] = Session.CurrentUser.CreatedAt,
                         ["lastLoginAt"] = Session.CurrentUser.LastLoginAt,
                     });
