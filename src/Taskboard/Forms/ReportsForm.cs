@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using System.Text;
+using Pendo.Desktop;
 using Taskboard.Data;
 
 namespace Taskboard.Forms
@@ -74,6 +76,12 @@ namespace Taskboard.Forms
             }
             File.WriteAllText(dialog.FileName, csv.ToString());
             ActivityRepository.Record($"exported a report of {_rows.Count} tasks");
+            // Tracks a CSV file of report rows written to disk.
+            PendoSdk.Track("Report exported", new Dictionary<string, object>
+            {
+                { "row_count", _rows.Count },
+                { "done_count", _rows.Count(t => t.State == TaskState.Done) },
+            });
             MessageBox.Show($"Saved {_rows.Count} rows to {dialog.FileName}", "Export complete", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 

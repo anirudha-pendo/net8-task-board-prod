@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using System.Text.RegularExpressions;
+using Pendo.Desktop;
 
 namespace Taskboard.Data
 {
@@ -43,6 +45,15 @@ namespace Taskboard.Data
                 Db.Execute(
                     "UPDATE users SET failed_attempts = $failed, locked_until = $until WHERE id = $id",
                     ("$id", row.Id), ("$failed", lockedUntil.HasValue ? 0 : failed), ("$until", lockedUntil?.ToString("o")));
+                if (lockedUntil.HasValue)
+                {
+                    // Tracks sign-in friction: too many wrong passwords locked the account.
+                    PendoSdk.Track("Account locked after failed sign-ins", new Dictionary<string, object>
+                    {
+                        { "failed_attempts", failed },
+                        { "lockout_minutes", (int)LockoutDuration.TotalMinutes },
+                    });
+                }
                 return lockedUntil.HasValue
                     ? new SignInResult(SignInStatus.LockedOut, null, null, 0, lockedUntil)
                     : new SignInResult(SignInStatus.WrongPassword, null, null, MaxFailedAttempts - failed, null);

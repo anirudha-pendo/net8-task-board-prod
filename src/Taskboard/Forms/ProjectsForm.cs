@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using Pendo.Desktop;
 using Taskboard.Data;
 
 namespace Taskboard.Forms
@@ -83,6 +85,12 @@ namespace Taskboard.Forms
             }
             ProjectRepository.SetArchived(project.Id, archive);
             ActivityRepository.Record($"{(archive ? "archived" : "restored")} project {project.Name}");
+            // Tracks a project moving to the archived state, or an archived project becoming active again.
+            PendoSdk.Track(archive ? "Project archived" : "Project restored", new Dictionary<string, object>
+            {
+                { "open_tasks", project.OpenTasks },
+                { "done_tasks", project.DoneTasks },
+            });
             LoadProjects();
         }
     }

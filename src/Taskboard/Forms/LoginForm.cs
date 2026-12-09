@@ -41,6 +41,12 @@ namespace Taskboard.Forms
                         ["lastLoginAt"] = Session.CurrentUser.LastLoginAt,
                     });
                     ActivityRepository.Record("signed in");
+                    // Tracks a successful sign-in that started a session.
+                    PendoSdk.Track("Signed in", new Dictionary<string, object>
+                    {
+                        { "role", result.User.Role.ToString() },
+                        { "plan", result.Account.Plan.ToString() },
+                    });
                     AppNavigator.Current.ShowDashboard();
                     break;
                 case SignInStatus.UnknownEmail:

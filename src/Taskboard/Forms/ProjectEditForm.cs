@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using Pendo.Desktop;
 using Taskboard.Data;
 
 namespace Taskboard.Forms
@@ -35,12 +37,25 @@ namespace Taskboard.Forms
                 var created = ProjectRepository.Create(Session.CurrentAccount, name, txtProjectDescription.Text.Trim());
                 SavedProjectId = created.Id;
                 ActivityRepository.Record($"created project {name}");
+                // Tracks a new project in the company workspace.
+                PendoSdk.Track("Project created", new Dictionary<string, object>
+                {
+                    { "has_description", txtProjectDescription.Text.Trim().Length > 0 },
+                });
             }
             else
             {
+                var nameChanged = name != _project.Name;
+                var descriptionChanged = txtProjectDescription.Text.Trim() != (_project.Description ?? "");
                 ProjectRepository.Update(_project.Id, name, txtProjectDescription.Text.Trim());
                 SavedProjectId = _project.Id;
                 ActivityRepository.Record($"updated project {name}");
+                // Tracks a change to an existing project's name or description.
+                PendoSdk.Track("Project updated", new Dictionary<string, object>
+                {
+                    { "name_changed", nameChanged },
+                    { "description_changed", descriptionChanged },
+                });
             }
             DialogResult = DialogResult.OK;
         }

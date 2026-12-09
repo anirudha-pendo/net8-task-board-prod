@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using Pendo.Desktop;
 using Taskboard.Data;
 
 namespace Taskboard.Forms
@@ -36,10 +38,20 @@ namespace Taskboard.Forms
                 MessageBox.Show("That email is already used by another account.", "Profile", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
+            var nameChanged = name != Session.CurrentUser.FullName;
+            var emailChanged = !email.Equals(Session.CurrentUser.Email, StringComparison.OrdinalIgnoreCase);
             UserRepository.UpdateProfile(Session.CurrentUser.Id, name, email);
             UserRepository.UpdatePreferences(Session.CurrentUser.Id, (string)cmbTheme.SelectedItem, chkEmailNotifications.Checked);
             Session.RefreshUser();
             ActivityRepository.Record("updated their profile");
+            // Tracks a save of the person's name, email or preferences.
+            PendoSdk.Track("Profile saved", new Dictionary<string, object>
+            {
+                { "name_changed", nameChanged },
+                { "email_changed", emailChanged },
+                { "theme", Session.CurrentUser.Theme },
+                { "email_notifications", Session.CurrentUser.EmailNotifications },
+            });
             MessageBox.Show("Profile saved.", "Profile", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
@@ -64,6 +76,8 @@ namespace Taskboard.Forms
             }
             UserRepository.SetPassword(Session.CurrentUser.Id, txtNewPassword.Text);
             ActivityRepository.Record("changed their password");
+            // Tracks the person setting a new password.
+            PendoSdk.Track("Password changed");
             txtCurrentPassword.Clear();
             txtNewPassword.Clear();
             txtConfirmNewPassword.Clear();

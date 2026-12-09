@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using Pendo.Desktop;
 using Taskboard.Data;
 
 namespace Taskboard.Forms
@@ -75,10 +77,19 @@ namespace Taskboard.Forms
             {
                 TaskRepository.Create(_project, title, txtTaskDescription.Text.Trim(), assigneeOrNone, priority, dueDate);
                 ActivityRepository.Record($"added task {title} to {_project.Name}");
+                // Tracks a new task added to a project.
+                PendoSdk.Track("Task created", new Dictionary<string, object>
+                {
+                    { "priority", priority.ToString() },
+                    { "has_due_date", dueDate.HasValue },
+                    { "is_assigned", assigneeOrNone != null },
+                    { "assigned_to_self", assigneeOrNone?.Id == Session.CurrentUser.Id },
+                });
             }
             else
             {
                 var previousAssignee = _task.AssigneeId;
+                var previousState = _task.State;
                 _task.Title = title;
                 _task.Description = txtTaskDescription.Text.Trim();
                 _task.AssigneeId = assigneeOrNone?.Id;
@@ -89,6 +100,25 @@ namespace Taskboard.Forms
                 ActivityRepository.Record(previousAssignee != _task.AssigneeId && assigneeOrNone != null
                     ? $"assigned task {title} to {assigneeOrNone.FullName}"
                     : $"updated task {title}");
+                // Tracks a save of an existing task's fields.
+                PendoSdk.Track("Task updated", new Dictionary<string, object>
+                {
+                    { "status", _task.State.ToString() },
+                    { "priority", priority.ToString() },
+                    { "has_due_date", dueDate.HasValue },
+                    { "status_changed", previousState != _task.State },
+                    { "assignee_changed", previousAssignee != _task.AssigneeId },
+                });
+                if (previousAssignee != _task.AssigneeId && assigneeOrNone != null)
+                {
+                    // Tracks a task assigned to a different teammate.
+                    PendoSdk.Track("Task reassigned", new Dictionary<string, object>
+                    {
+                        { "was_unassigned", !previousAssignee.HasValue },
+                        { "assigned_to_self", assigneeOrNone.Id == Session.CurrentUser.Id },
+                        { "status", _task.State.ToString() },
+                    });
+                }
             }
             DialogResult = DialogResult.OK;
         }

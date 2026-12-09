@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using Pendo.Desktop;
 using Taskboard.Data;
 
 namespace Taskboard.Forms
@@ -35,9 +37,19 @@ namespace Taskboard.Forms
                 MessageBox.Show("Company name needs at least 2 characters.", "Settings", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
-            AccountRepository.UpdateDetails(Session.CurrentAccount.Id, name, (string)cmbSettingsIndustry.SelectedItem);
+            var industry = (string)cmbSettingsIndustry.SelectedItem;
+            var nameChanged = name != Session.CurrentAccount.Name;
+            var industryChanged = industry != Session.CurrentAccount.Industry;
+            AccountRepository.UpdateDetails(Session.CurrentAccount.Id, name, industry);
             Session.RefreshAccount();
             ActivityRepository.Record("updated company settings");
+            // Tracks a save of the company name or industry.
+            PendoSdk.Track("Company settings saved", new Dictionary<string, object>
+            {
+                { "industry", industry },
+                { "name_changed", nameChanged },
+                { "industry_changed", industryChanged },
+            });
             MessageBox.Show("Company settings saved.", "Settings", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
@@ -63,6 +75,13 @@ namespace Taskboard.Forms
             AccountRepository.ChangePlan(Session.CurrentAccount.Id, target);
             Session.RefreshAccount();
             ActivityRepository.Record($"{verb.ToLowerInvariant()}d the plan from {current} to {target}");
+            // Tracks the company moving to a higher or a lower plan.
+            PendoSdk.Track(target > current ? "Plan upgraded" : "Plan downgraded", new Dictionary<string, object>
+            {
+                { "from_plan", current.ToString() },
+                { "to_plan", target.ToString() },
+                { "member_count", members },
+            });
             AppNavigator.Current.Navigate(new SettingsForm());
         }
     }
