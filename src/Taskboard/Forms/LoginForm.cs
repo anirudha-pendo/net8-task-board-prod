@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using Pendo.Desktop;
 using Taskboard.Data;
 
 namespace Taskboard.Forms
@@ -28,6 +30,16 @@ namespace Taskboard.Forms
             {
                 case SignInStatus.Success:
                     Session.Start(result.User, result.Account);
+                    PendoSdk.Identify(Session.CurrentUser.Id.ToString(), visitorMetadata: new Dictionary<string, object>
+                    {
+                        ["email"] = Session.CurrentUser.Email,
+                        ["fullName"] = Session.CurrentUser.FullName,
+                        ["role"] = Session.CurrentUser.Role.ToString(),
+                        ["accountId"] = Session.CurrentUser.AccountId,
+                        ["theme"] = Session.CurrentUser.Theme,
+                        ["createdAt"] = Session.CurrentUser.CreatedAt,
+                        ["lastLoginAt"] = Session.CurrentUser.LastLoginAt,
+                    });
                     ActivityRepository.Record("signed in");
                     AppNavigator.Current.ShowDashboard();
                     break;

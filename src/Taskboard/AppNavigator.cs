@@ -1,3 +1,4 @@
+using Pendo.Desktop;
 using Taskboard.Forms;
 
 namespace Taskboard
@@ -37,6 +38,7 @@ namespace Taskboard
         public void LogOut()
         {
             Session.End();
+            PendoSdk.ClearSession();
             ShowLogin();
         }
     }
